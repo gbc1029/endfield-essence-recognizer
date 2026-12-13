@@ -27,6 +27,16 @@ class Action(StrEnum):
     DEPRECATE_IF_MISSING_STATS = "deprecate_if_missing_stats"
 
 
+class ScanMode(StrEnum):
+    """扫描模式。"""
+
+    LEGACY = "legacy"
+    """旧逻辑：全量扫描 + 宝藏/武器匹配判定（默认，行为与旧版本完全一致）。"""
+
+    KEEP_RULE = "keep_rule"
+    """按词条组合保留 Top-N：每个组合保留 1~2 个，其余弃置。"""
+
+
 class NonFiveStarBehavior(StrEnum):
     """Enumeration of behaviors for non-5-star essences.
 
@@ -175,7 +185,7 @@ class EssenceStats(BaseModel):
 
 
 class UserSetting(BaseModel):
-    _VERSION: ClassVar[int] = 11
+    _VERSION: ClassVar[int] = 12
 
     version: int = _VERSION
 
@@ -255,6 +265,26 @@ class UserSetting(BaseModel):
 
     redundant_action: Action = Action.DEPRECATE
     """对判定为冗余的基质执行的操作（「基质操作规则」中「对于冗余基质」）。"""
+
+    scan_mode: ScanMode = ScanMode.LEGACY
+    """扫描模式：旧逻辑（全量扫描 + 宝藏判定）或按词条组合保留 Top-N。"""
+
+    keep_rule_n: int = Field(default=2, ge=1, le=2)
+    """`KEEP_RULE` 模式下，「无瑕」每个词条组合保留的基质数量（1 或 2）。
+
+    「高纯」不受此值影响：固定只保留最高的 1 个，且当同组合「无瑕」的最高
+    总等级 ≥ 「高纯」的最高总等级时，「高纯」全部弃置。
+    """
+
+    keep_rule_split_by_rarity: bool = False
+    """已废弃：品质分层现在由 `plan_scope` 内部按「无瑕 / 高纯」固定处理。"""
+
+    keep_rule_use_filter_scope: bool = True
+    """`KEEP_RULE` 模式下是否使用游戏内筛选范围作为循环单位。
+
+    开启时按「能力值 × 属性」逐范围筛选后处理（范围小、决策终局）；
+    关闭时退化为一次全量扫描（不驱动筛选面板）。
+    """
 
     auto_page_flip: bool = True
     """扫描时是否自动翻页"""
@@ -470,6 +500,14 @@ class UserSetting(BaseModel):
         data.setdefault("window_last_width", 1600)
         data.setdefault("window_last_height", 900)
 
+    @staticmethod
+    def _migrate_v11_to_v12(data: dict) -> None:
+        """v11 → v12: 添加「按词条组合保留 Top-N」模式的设置，默认仍走旧逻辑。"""
+        data.setdefault("scan_mode", "legacy")
+        data.setdefault("keep_rule_n", 2)
+        data.setdefault("keep_rule_split_by_rarity", False)
+        data.setdefault("keep_rule_use_filter_scope", True)
+
     # 迁移函数映射表：版本号 -> 迁移函数
     # 使用 __func__ 提取底层函数，避免存储 staticmethod 对象（兼容性更好）
     _MIGRATIONS: ClassVar[dict[int, Any]] = {
@@ -482,6 +520,7 @@ class UserSetting(BaseModel):
         8: _migrate_v8_to_v9.__func__,
         9: _migrate_v9_to_v10.__func__,
         10: _migrate_v10_to_v11.__func__,
+        11: _migrate_v11_to_v12.__func__,
     }
 
     @classmethod

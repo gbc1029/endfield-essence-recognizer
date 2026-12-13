@@ -43,3 +43,10 @@ AGENTS.local.md
 
 # 依赖目录
 node_modules/
+
+# 本地探针环境与脚本（不参与构建，不上传）
+.conda/
+.probe/
+
+#测试用截图
+screenshot/

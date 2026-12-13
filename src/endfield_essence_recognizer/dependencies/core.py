@@ -26,6 +26,9 @@ from endfield_essence_recognizer.core.scanner.engine import (
     OneTimeRecognitionEngine,
     ScannerEngine,
 )
+from endfield_essence_recognizer.core.scanner.keep_rule_scanner import (
+    KeepRuleScannerEngine,
+)
 from endfield_essence_recognizer.core.window import WindowManager
 from endfield_essence_recognizer.core.window.adapter import WindowActionsAdapter
 from endfield_essence_recognizer.core.window.scaling import (
@@ -33,6 +36,7 @@ from endfield_essence_recognizer.core.window.scaling import (
     create_scaling_wrappers,
 )
 from endfield_essence_recognizer.game_data.static_game_data import StaticGameData
+from endfield_essence_recognizer.schemas.user_setting import ScanMode
 from endfield_essence_recognizer.services.audio_service import AudioService
 from endfield_essence_recognizer.services.user_setting_manager import UserSettingManager
 
@@ -127,6 +131,17 @@ def get_scanner_engine_dep(
 
     # Check if auto page flip is enabled
     user_setting = user_setting_manager.get_user_setting()
+
+    # 按词条组合保留 Top-N 模式：使用独立的引擎，旧逻辑完全不受影响
+    if user_setting.scan_mode == ScanMode.KEEP_RULE:
+        return KeepRuleScannerEngine(
+            ctx=ctx,
+            image_source=image_source,
+            window_actions=window_actions,
+            user_setting_manager=user_setting_manager,
+            profile=profile,
+        )
+
     if user_setting.auto_page_flip:
         return DraggableScannerEngine(
             ctx=ctx,

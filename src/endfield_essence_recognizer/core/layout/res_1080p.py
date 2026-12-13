@@ -121,3 +121,21 @@ class Resolution1080p(ResolutionProfile):
     def SCROLLBAR_TOP_CHECK_POS(self) -> Point:
         """滚动条顶部检测位置，用于判断是否回到第一页"""
         return Point(1453, 130)
+
+    @property
+    def FILTER_OPEN_POS(self) -> Point:
+        """打开筛选面板的漏斗按钮。
+
+        实测（1923×1200 客户区）中心 ≈ (447, 1110)：左侧工具条、贴着底边，
+        因此按"左固定 + 底边距等比缩放"映射。
+        """
+        return Point(447, 999)
+
+    @property
+    def FILTER_CLOSE_POS(self) -> Point:
+        """筛选面板右上角的关闭按钮（✕）。
+
+        实测（1923×1200 客户区）中心 ≈ (1641, 307)：右距 282、垂直位置随面板
+        整体等比缩放。
+        """
+        return Point(1638, 276)

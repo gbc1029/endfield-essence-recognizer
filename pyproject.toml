@@ -38,6 +38,7 @@ build = [
 
 [project.scripts]
 eer = "endfield_essence_recognizer.__main__:main"
+eer-cli = "endfield_essence_recognizer.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.9.3,<0.10.0"]

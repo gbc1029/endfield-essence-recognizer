@@ -282,3 +282,18 @@ class DynamicResolutionProfile(ResolutionProfile):
         顶部边距 130 同样恒定——网格首行锚定在逻辑 y=130，不随逻辑高度变化。
         """
         return Point(self._width - _SCROLLBAR_RIGHT_MARGIN, _SCROLLBAR_TOP_MARGIN)
+
+    @property
+    def FILTER_OPEN_POS(self) -> Point:
+        """打开筛选面板的漏斗按钮：左侧固定，垂直方向随逻辑高度等比缩放。"""
+        base = _BASE.FILTER_OPEN_POS
+        return Point(base.x, round(base.y * self._height / _BASE_HEIGHT))
+
+    @property
+    def FILTER_CLOSE_POS(self) -> Point:
+        """筛选面板关闭按钮：右侧锚定，垂直方向随逻辑高度等比缩放。"""
+        base = _BASE.FILTER_CLOSE_POS
+        return Point(
+            _right_anchor_x(base.x, self._width),
+            round(base.y * self._height / _BASE_HEIGHT),
+        )

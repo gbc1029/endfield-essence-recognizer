@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <v-container>
     <v-expansion-panels color="primary-darken-1" :model-value="[0, 1, 2, 3, 4]" multiple>
       <!-- Panel 0: 武器基质预设 -->
@@ -782,6 +782,36 @@
               </v-radio-group>
             </v-col>
           </v-row>
+
+          <v-row class="mt-2">
+            <v-col cols="12">
+              <v-divider />
+              <div class="text-subtitle-1 mt-4">按词条组合保留（实验性）</div>
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-radio-group v-model="scanMode" color="primary" density="comfortable" label="扫描规则">
+                <v-radio label="宝藏基质 / 养成材料（原有逻辑）" value="legacy" />
+                <v-radio label="按词条组合保留 Top-N" value="keep_rule" />
+              </v-radio-group>
+            </v-col>
+            <v-col cols="12" md="6">
+              <v-alert border="start" class="mb-4" type="warning" variant="tonal">
+                按「能力值」逐个设置游戏内筛选，范围内的基质按完整词条组合分组，
+                每组只保留强化等级最高的 N 个，其余标记为弃用；判定为保留的基质若已被弃用则取消弃用。
+                运行期间请勿移动鼠标或切换窗口。
+              </v-alert>
+              <v-radio-group
+                v-model="keepRuleN"
+                color="primary"
+                density="comfortable"
+                :disabled="scanMode !== 'keep_rule'"
+                label="每个词条组合保留数量"
+              >
+                <v-radio label="保留 1 个" :value="1" />
+                <v-radio label="保留 2 个" :value="2" />
+              </v-radio-group>
+            </v-col>
+          </v-row>
         </v-expansion-panel-text>
       </v-expansion-panel>
 
@@ -1137,6 +1167,11 @@ const sameTypeNonDowngradeFilter = ref(true)
 const redundantCleanupEnabled = ref(false)
 const redundantCleanupTrigger = ref<'scan_complete' | 'always'>('scan_complete')
 const redundantAction = ref('deprecate')
+// 按词条组合保留 Top-N（scan_mode = keep_rule）相关设置
+const scanMode = ref<'legacy' | 'keep_rule'>('legacy')
+const keepRuleN = ref(2)
+const keepRuleSplitByRarity = ref(false)
+const keepRuleUseFilterScope = ref(true)
 const updateFlow = ref('github')
 const updateGithubMirror = ref('github')
 const updateProxyEnabled = ref(false)
@@ -1358,7 +1393,7 @@ function clampWindowDimension(
 const config = computed(() => {
   const proxyUrl = updateProxyEnabled.value ? `http://127.0.0.1:${updateProxyPort.value}` : ''
   return {
-    version: 11,
+    version: 12,
     trash_weapon_ids: notSelectedWeaponIds.value,
     treasure_essence_stats: treasureEssenceStats.value,
     treasure_essence_match_mode: 'all' as const,
@@ -1407,6 +1442,10 @@ const config = computed(() => {
     redundant_cleanup_enabled: redundantCleanupEnabled.value,
     redundant_cleanup_trigger: redundantCleanupTrigger.value,
     redundant_action: redundantAction.value,
+    scan_mode: scanMode.value,
+    keep_rule_n: Math.min(2, Math.max(1, Number(keepRuleN.value) || 2)),
+    keep_rule_split_by_rarity: keepRuleSplitByRarity.value,
+    keep_rule_use_filter_scope: keepRuleUseFilterScope.value,
     update_mirror: updateGithubMirror.value,
     update_flow: updateFlow.value,
     update_github_mirror: updateGithubMirror.value,
@@ -1464,6 +1503,10 @@ async function getConfig() {
     redundant_cleanup_enabled,
     redundant_cleanup_trigger,
     redundant_action,
+    scan_mode,
+    keep_rule_n,
+    keep_rule_split_by_rarity,
+    keep_rule_use_filter_scope,
     update_flow,
     update_github_mirror,
     update_mirror,
@@ -1517,6 +1560,10 @@ async function getConfig() {
   redundantCleanupEnabled.value = redundant_cleanup_enabled === true
   redundantCleanupTrigger.value = redundant_cleanup_trigger || 'scan_complete'
   redundantAction.value = redundant_action || 'deprecate'
+  scanMode.value = scan_mode === 'keep_rule' ? 'keep_rule' : 'legacy'
+  keepRuleN.value = Math.min(2, Math.max(1, Number(keep_rule_n) || 2))
+  keepRuleSplitByRarity.value = keep_rule_split_by_rarity === true
+  keepRuleUseFilterScope.value = keep_rule_use_filter_scope !== false
   updateFlow.value = normalizeUpdateFlow(update_flow, update_mirror)
   updateGithubMirror.value = update_github_mirror || getLegacyGithubMirror(update_mirror)
   updateMirrorChyanResId.value = update_mirrorchyan_res_id || ''

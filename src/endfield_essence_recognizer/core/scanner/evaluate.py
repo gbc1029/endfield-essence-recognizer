@@ -149,18 +149,33 @@ def _normalize_by_stat_type(
     Returns:
         (语义顺序的属性组合 key, 语义顺序的类型列表, 语义顺序的等级元组)。
     """
-    slots: list[int | None] = [None] * len(_SEMANTIC_ORDER)
-    leftovers: list[int] = []
+    # 先按语义类型分组，组内按 stat_id 排序。
+    #
+    # 同类型出现多次时（极少数基质可能带两条 SECONDARY），若沿用屏幕显示
+    # 顺序，同一物理组合会因为"谁排在前面"产出两个不同的 stat_key，进而被
+    # 当成两个独立组合、各占一个保留名额。按 stat_id 排序后 stat_key 只取决
+    # 于词条集合本身，与显示顺序无关。
+    grouped: dict[int | None, list[int]] = {}
     for index, stat_type in enumerate(stat_types):
         slot = (
             _SEMANTIC_ORDER.index(stat_type) if stat_type in _SEMANTIC_ORDER else None
         )
-        if slot is None or slots[slot] is not None:
-            leftovers.append(index)
-        else:
-            slots[slot] = index
+        grouped.setdefault(slot, []).append(index)
+    for indices in grouped.values():
+        indices.sort(key=lambda i: (stats[i] or "", i))
 
-    # 类型未识别或重复的位置，按原顺序补入剩余空槽
+    slots: list[int | None] = [None] * len(_SEMANTIC_ORDER)
+    leftovers: list[int] = []
+    for slot, indices in grouped.items():
+        if slot is None:
+            continue
+        slots[slot] = indices[0]
+        leftovers.extend(indices[1:])
+    # 类型未识别的位置放在重复项之后，两者都按 stat_id 稳定排序
+    leftovers.extend(grouped.get(None, []))
+    leftovers.sort(key=lambda i: (stats[i] or "", i))
+
+    # 有空槽时用剩余位置按顺序补入
     order: list[int] = []
     for slot_index in slots:
         order.append(leftovers.pop(0) if slot_index is None else slot_index)

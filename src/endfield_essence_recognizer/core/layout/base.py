@@ -157,3 +157,13 @@ class ResolutionProfile(Protocol):
     def SCROLLBAR_TOP_CHECK_POS(self) -> Point:
         """滚动条顶部检测位置（冗余清理回页首时判断是否已滚动到位）。"""
         ...
+
+    @property
+    def FILTER_OPEN_POS(self) -> Point:
+        """打开筛选面板的漏斗按钮（底部工具条）。"""
+        ...
+
+    @property
+    def FILTER_CLOSE_POS(self) -> Point:
+        """筛选面板右上角的关闭按钮（✕）。"""
+        ...
